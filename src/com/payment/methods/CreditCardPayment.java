@@ -19,10 +19,16 @@ public class CreditCardPayment implements PaymentMethod {
 
     @Override
     public PaymentResult pay(double amount) {
-        if (amount <= 0) {
-            return PaymentResult.failure("Tutar pozitif olmalidir.");
+        if (holderName == null || holderName.trim().isEmpty()) {
+            return PaymentResult.failure("Kart sahibi adi bos olamaz.");
         }
-        String masked = "****-****-****-" + cardNumber.substring(cardNumber.length() - 4);
+
+        String normalizedCardNumber = cardNumber == null ? "" : cardNumber.replaceAll("\\s+", "");
+        if (!normalizedCardNumber.matches("\\d{16}")) {
+            return PaymentResult.failure("Kart numarasi 16 haneli olmalidir.");
+        }
+
+        String masked = "****-****-****-" + normalizedCardNumber.substring(normalizedCardNumber.length() - 4);
         return PaymentResult.success(
             holderName + " / " + masked + " ile " + amount + " TL tahsil edildi."
         );

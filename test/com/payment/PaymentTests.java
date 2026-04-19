@@ -4,7 +4,11 @@ import com.payment.methods.CreditCardPayment;
 import com.payment.methods.PayPalPayment;
 import com.payment.model.PaymentMethod;
 import com.payment.model.PaymentResult;
+import com.payment.providers.PaymentMethodProvider;
 import com.payment.service.PaymentProcessor;
+import com.payment.service.loader.PaymentMethodProviderLoader;
+
+import java.util.List;
 
 public class PaymentTests {
 
@@ -13,10 +17,12 @@ public class PaymentTests {
 
     public static void main(String[] args) {
         testCreditCardSuccess();
-        testCreditCardInvalidAmount();
+        testCreditCardInvalidCardNumber();
         testPayPalSuccess();
         testPayPalInvalidEmail();
+        testProcessorRejectsInvalidAmount();
         testProcessorReturnsSameResult();
+        testReflectionLoadsProviders();
         testNewMethodWithoutChangingProcessor();
 
         System.out.println();
@@ -30,9 +36,9 @@ public class PaymentTests {
         assertTrue("Mesaj son 4 hane icermeli", r.getMessage().contains("5678"));
     }
 
-    static void testCreditCardInvalidAmount() {
-        PaymentResult r = new CreditCardPayment("1234567812345678", "Atakan").pay(0);
-        assertTrue("Sifir tutar reddedilmeli", !r.isSuccess());
+    static void testCreditCardInvalidCardNumber() {
+        PaymentResult r = new CreditCardPayment("123", "Atakan").pay(100.0);
+        assertTrue("Gecersiz kart reddedilmeli", !r.isSuccess());
     }
 
     static void testPayPalSuccess() {
@@ -45,10 +51,25 @@ public class PaymentTests {
         assertTrue("Gecersiz email reddedilmeli", !r.isSuccess());
     }
 
+    static void testProcessorRejectsInvalidAmount() {
+        PaymentProcessor p = new PaymentProcessor();
+        PaymentResult r = p.process(new CreditCardPayment("1234567812345678", "Atakan"), 0);
+        assertTrue("Sifir tutar zincirde reddedilmeli", !r.isSuccess());
+    }
+
     static void testProcessorReturnsSameResult() {
         PaymentProcessor p = new PaymentProcessor();
         PaymentResult r = p.process(new PayPalPayment("a@b.com"), 25);
         assertTrue("Processor sonucu geri dondurmeli", r.isSuccess());
+    }
+
+    static void testReflectionLoadsProviders() {
+        PaymentMethodProviderLoader loader = new PaymentMethodProviderLoader("payment-providers.config");
+        List<PaymentMethodProvider> providers = loader.load();
+
+        assertTrue("Reflection ile iki provider yuklenmeli", providers.size() == 2);
+        assertTrue("Ilk provider kredi karti olmali", "Kredi Karti".equals(providers.get(0).getName()));
+        assertTrue("Ikinci provider PayPal olmali", "PayPal".equals(providers.get(1).getName()));
     }
 
     // OOP kaniti: Processor'u hic degistirmeden yeni bir yontemle calisabiliyor.

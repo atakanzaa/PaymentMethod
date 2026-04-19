@@ -17,9 +17,6 @@ public class PayPalPayment implements PaymentMethod {
 
     @Override
     public PaymentResult pay(double amount) {
-        if (amount <= 0) {
-            return PaymentResult.failure("Tutar pozitif olmalidir.");
-        }
         if (email == null || !email.contains("@")) {
             return PaymentResult.failure("Gecersiz PayPal hesabi.");
         }

@@ -1,27 +1,37 @@
 package com.payment;
 
-import com.payment.methods.CreditCardPayment;
-import com.payment.methods.PayPalPayment;
 import com.payment.model.PaymentMethod;
+import com.payment.providers.PaymentMethodProvider;
+import com.payment.service.loader.PaymentMethodProviderLoader;
 import com.payment.service.PaymentProcessor;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        List<PaymentMethod> methods = new ArrayList<>();
-        methods.add(new CreditCardPayment("1234567812345678", "Atakan Yel"));
-        methods.add(new PayPalPayment("atakan@example.com"));
-
         PaymentProcessor processor = new PaymentProcessor();
+        PaymentMethodProviderLoader providerLoader = new PaymentMethodProviderLoader("payment-providers.config");
+        List<PaymentMethodProvider> providers;
+
+        try {
+            providers = providerLoader.load();
+        } catch (RuntimeException e) {
+            System.out.println("Odeme yontemleri yuklenemedi: " + e.getMessage());
+            return;
+        }
+
+        if (providers.isEmpty()) {
+            System.out.println("Kullanilabilir odeme yontemi bulunamadi.");
+            return;
+        }
+
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
             System.out.println("\n=== Odeme Ekrani ===");
-            for (int i = 0; i < methods.size(); i++) {
-                System.out.println((i + 1) + ") " + methods.get(i).getName());
+            for (int i = 0; i < providers.size(); i++) {
+                System.out.println((i + 1) + ") " + providers.get(i).getName());
             }
             System.out.println("0) Cikis");
             System.out.print("Secim: ");
@@ -39,7 +49,7 @@ public class Main {
                 System.out.println("Cikis yapiliyor.");
                 break;
             }
-            if (choice < 1 || choice > methods.size()) {
+            if (choice < 1 || choice > providers.size()) {
                 System.out.println("Gecersiz secim.");
                 continue;
             }
@@ -53,7 +63,8 @@ public class Main {
                 continue;
             }
 
-            processor.process(methods.get(choice - 1), amount);
+            PaymentMethod method = providers.get(choice - 1).create(scanner);
+            processor.process(method, amount);
         }
 
         scanner.close();
